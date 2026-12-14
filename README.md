@@ -1,3 +1,49 @@
 # lofi focus
 
-A lofi focus timer for your phone. Work in progress.
+A lofi focus timer for your phone. There's no account and no backend, and it works offline once it's installed.
+
+## Install on iPhone
+
+1. Open **https://sanjsvk.github.io/lofi-focus/** in **Safari**.
+2. Tap the **Share** button, then **Add to Home Screen**, then **Add**.
+3. Open it from the new icon on your home screen. It runs full screen with no browser bars.
+
+## Using it
+
+- **Tap** anywhere to start or pause.
+- **Swipe up or down** to add or take away a minute.
+- **Swipe left or right** to switch between focus and breaks.
+- **Press and hold** to reset.
+- **Turn the phone sideways** for desk-clock mode: big digits only, and the screen dims after 10 seconds.
+- **Scenes** that move as you focus:
+  - Night window: city windows light up.
+  - Sprout: a plant grows and blooms.
+  - Dusk: the sun sets while a boat crosses the bay.
+  - Orbit: a planet traces one full orbit.
+- **Sounds** are all generated on the phone:
+  - Lofi beat
+  - Rain, thunder and wind
+  - Wind chimes
+  - Vinyl crackle
+  - Brown noise
+- **Stats**: today's sessions show as coffee beans. The stats sheet shows your streak and the last 7 days.
+- There are a few easter eggs. Try tapping things in the scenes.
+
+## iPhone notes
+
+- The bell is scheduled ahead of time, so it rings if the app is open or a sound is playing. iOS can pause web apps in the background, though. If the phone locks or you switch apps, the bell may not ring until you come back. The timer itself always stays accurate.
+- "Keep the screen on" needs iOS 18.4 or later when the app runs from the home screen.
+- Haptic taps need iOS 18 or later.
+
+## Files
+
+There's no build step. It's plain HTML, CSS and JavaScript:
+
+- `index.html`
+- `app.css`
+- `app.js` (timer, gestures, sheets)
+- `scenes.js` (canvas scenes)
+- `sound.js` (Web Audio)
+- `sw.js` (offline cache)
+
+If you change files, bump `VERSION` in `sw.js` so installed copies pick up the update.

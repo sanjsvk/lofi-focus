@@ -142,7 +142,10 @@
       S.catX = w * (L.land ? 0.84 : 0.72);
       S.mugX = w * (L.land ? 0.14 : 0.2);
       S.flick = 0; S.purr = 0;
+      S.planeT = 6 + Math.random() * 14; S.plane = null;
+      S.beads = Array.from({ length: L.land ? 22 : 16 }, () => ({ x: 12 + r() * (w - 24), y: r() * sill * 0.9, r: 1.4 + r() * 2.4, v: 0 }));
     };
+    S.dark = () => true;
     S.moonPos = function (e) {
       const sp = e.mode === 'focus' ? e.p : 1;
       return [S.L.w * 0.76, lerp(S.sill * 0.72, S.sill * 0.17, ease(sp)), Math.min(S.L.w, S.L.bh) * 0.05];
@@ -151,6 +154,7 @@
       const { w, h } = e, L = S.L, sill = S.sill, s = S.s;
       const focus = e.mode === 'focus';
       const sp = focus ? e.p : 1;
+      const dt = Math.min(e.dt, 0.1);
       const frac = focus ? 0.06 + 0.94 * e.p : 1 - 0.85 * e.bp;
       // sky
       ctx.fillStyle = vgrad(ctx, 0, sill, [mix('#3d2d62', '#0d0f2b', sp), mix('#5c3f6e', '#1a1a42', sp), mix('#9a637a', '#2a2356', sp)]);
@@ -159,6 +163,17 @@
       const [mx, my, mr] = S.moonPos(e);
       glow(ctx, mx, my, mr * 5, '#cdd6ff', 0.18);
       drawMoon(ctx, mx, my, mr, e.moon);
+      // a plane blinking across now and then
+      S.planeT -= dt;
+      if (!S.plane && S.planeT <= 0) S.plane = { x: w + 20, y: sill * (0.1 + Math.random() * 0.22) };
+      if (S.plane) {
+        const pl = S.plane; pl.x -= 20 * dt;
+        ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(pl.x, pl.y, 2, 1.2);
+        const ph = e.t % 1.4;
+        if (ph < 0.1) glow(ctx, pl.x, pl.y, 7, '#ff6b78', 0.9);
+        else if (ph > 0.7 && ph < 0.78) glow(ctx, pl.x + 3, pl.y, 6, '#ffffff', 0.8);
+        if (pl.x < -20) { S.plane = null; S.planeT = 35 + Math.random() * 45; }
+      }
       ctx.drawImage(S.city, 0, 0, w, L.bh);
       // lit windows
       const cols = ['#ffc978', '#ffe2a8', '#8fc4ff'];
@@ -183,7 +198,6 @@
       ctx.fillStyle = blink ? '#ff6b78' : '#5a2430';
       ctx.fillRect(S.antenna[0] - 1.5, S.antenna[1] - 1.5, 3, 3);
       // weather
-      const dt = Math.min(e.dt, 0.1);
       if (e.december) {
         ctx.fillStyle = 'rgba(255,255,255,0.75)';
         ctx.beginPath();
@@ -202,6 +216,16 @@
           ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + d.l * 0.16, d.y - d.l);
         }
         ctx.stroke();
+        // drops on the glass that slide down now and then
+        for (const b of S.beads) {
+          if (b.v < 1 && Math.random() < dt * 0.12) b.v = 25 + Math.random() * 45;
+          b.y += b.v * dt; b.v *= Math.pow(0.35, dt);
+          if (b.y > sill - 4) { b.y = Math.random() * sill * 0.5; b.v = 0; }
+          ctx.fillStyle = 'rgba(190,200,255,0.16)';
+          ctx.beginPath(); ctx.ellipse(b.x, b.y, b.r, b.r * 1.15, 0, 0, TAU); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fillRect(b.x - b.r * 0.4, b.y - b.r * 0.5, 1, 1);
+          if (b.v > 5) { ctx.fillStyle = 'rgba(190,200,255,0.08)'; ctx.fillRect(b.x - 0.5, b.y - b.r * 6, 1, b.r * 5); }
+        }
       }
       // fogged glass near sill
       ctx.fillStyle = vgrad(ctx, sill * 0.7, sill, ['rgba(220,210,255,0)', 'rgba(220,210,255,0.08)']);
@@ -240,6 +264,7 @@
       drawMug(ctx, S.mugX, sill - 2, s, steam, e.t);
       // cat
       S.flick = Math.max(0, S.flick - dt); S.purr = Math.max(0, S.purr - dt);
+      if (Math.random() < dt / 7) S.flick = 0.45;
       drawCat(ctx, S.catX, sill - 2, s, e, S);
     };
     S.hit = function (x, y, e) {
@@ -433,6 +458,24 @@
         }
         ctx.restore();
       }
+      // a butterfly visits once the plant is big enough, and lands on the flower
+      if (g > 0.35) {
+        const perch = bloom > 0.6;
+        S.bf = S.bf || { x: w * 0.9, y: P2[1] - s };
+        const tx = perch ? P2[0] + 2 : P2[0] + Math.sin(e.t * 0.7) * s * 1.3;
+        const ty = perch ? P2[1] - s * 0.14 : P2[1] - s * 0.3 + Math.sin(e.t * 1.3) * s * 0.45;
+        S.bf.x += (tx - S.bf.x) * Math.min(1, dt * 1.6); S.bf.y += (ty - S.bf.y) * Math.min(1, dt * 1.6);
+        drawButterfly(ctx, S.bf.x, S.bf.y + Math.sin(e.t * 6) * (perch ? 0 : 2), s * 0.14, perch ? 0.35 + 0.25 * Math.abs(Math.sin(e.t * 1.6)) : Math.abs(Math.sin(e.t * 13)));
+      } else S.bf = null;
+      // a ladybug patrols the sill
+      {
+        const u = Math.sin(e.t * 0.09) * 0.5 + 0.5, dir = Math.cos(e.t * 0.09) > 0 ? 1 : -1;
+        const lx = lerp(cx + s * 0.75, w - 26, u), ly = sill - 2;
+        ctx.fillStyle = '#1a1412'; ctx.beginPath(); ctx.arc(lx + dir * 4.6, ly - 2.2, 2.2, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#d8453b'; ctx.beginPath(); ctx.ellipse(lx, ly, 5, 4.4, 0, Math.PI, TAU); ctx.fill();
+        ctx.fillStyle = '#1a1412'; ctx.fillRect(lx - 0.4, ly - 4.4, 0.8, 4.4);
+        ctx.beginPath(); ctx.arc(lx - 2.3, ly - 2, 0.9, 0, TAU); ctx.arc(lx + 2.3, ly - 2.4, 0.9, 0, TAU); ctx.arc(lx + 1, ly - 0.8, 0.7, 0, TAU); ctx.fill();
+      }
       // pot
       const tw = s * 0.95, bw = s * 0.7, ph = s * 0.75;
       ctx.fillStyle = '#b5603e';
@@ -463,6 +506,20 @@
     return S;
   }
 
+  function drawButterfly(ctx, x, y, sz, open) {
+    ctx.save(); ctx.translate(x, y);
+    for (const d of [-1, 1]) {
+      ctx.save(); ctx.scale(d * (0.2 + 0.8 * open), 1);
+      ctx.fillStyle = '#ffd36e'; ctx.beginPath(); ctx.ellipse(sz * 0.55, -sz * 0.3, sz * 0.6, sz * 0.45, -0.5, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#f5a9c4'; ctx.beginPath(); ctx.ellipse(sz * 0.42, sz * 0.32, sz * 0.38, sz * 0.28, 0.5, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = '#2a1f1a'; ctx.fillRect(-0.9, -sz * 0.55, 1.8, sz * 1.05);
+    ctx.strokeStyle = '#2a1f1a'; ctx.lineWidth = 0.8;
+    ctx.beginPath(); ctx.moveTo(0, -sz * 0.5); ctx.lineTo(-sz * 0.25, -sz * 0.9); ctx.moveTo(0, -sz * 0.5); ctx.lineTo(sz * 0.25, -sz * 0.9); ctx.stroke();
+    ctx.restore();
+  }
+
   /* ---------------- Dusk ---------------- */
   function Dusk() {
     const S = {};
@@ -474,7 +531,10 @@
       S.clouds = Array.from({ length: 6 }, () => ({ x: r() * w, y: S.hor * (0.15 + r() * 0.55), w: w * (0.18 + r() * 0.3), h: 4 + r() * 7, v: 3 + r() * 6 }));
       S.dash = Array.from({ length: 40 }, () => ({ x: r() * w, y: r(), w: 6 + r() * 24, ph: r() * TAU }));
       S.s = Math.min(w, L.bh) * 0.075;
+      S.gulls = [0, 1, 2].map(i => ({ x: r() * w, y: S.hor * (0.25 + r() * 0.3), v: 10 + r() * 8, ph: r() * TAU }));
+      S.jumpT = 6 + r() * 10; S.jump = null;
     };
+    S.dark = e => (e.mode === 'focus' ? e.p : 1 - e.bp) > 0.6;
     S.sun = function (sp) {
       const r = Math.min(S.L.w, S.L.bh) * 0.085;
       return [S.L.w * (S.L.land ? 0.82 : 0.5), lerp(S.hor - S.L.bh * 0.36, S.hor + r * 1.15, ease(sp)), r];
@@ -483,6 +543,7 @@
     S.draw = function (ctx, e) {
       const { w, h } = e, L = S.L, hor = S.hor;
       const sp = e.mode === 'focus' ? e.p : 1 - e.bp;
+      const dt = Math.min(e.dt, 0.1);
       ctx.fillStyle = vgrad(ctx, 0, hor, [mix3(['#3f63a8', '#3a2a66', '#0a0e2c'], sp), mix3(['#9ab0d8', '#b85b86', '#1d1e48'], sp), mix3(['#ffc98a', '#ff7f6b', '#2d2b5c'], sp)]);
       ctx.fillRect(0, 0, w, hor);
       drawStars(ctx, S.stars, clamp((sp - 0.5) * 2.4), e.t);
@@ -497,7 +558,6 @@
       ctx.fillStyle = gg; ctx.fillRect(sx - sr * 7, sy - sr * 7, sr * 14, sr * 14);
       ctx.fillStyle = sc; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, TAU); ctx.fill();
       ctx.restore();
-      const dt = Math.min(e.dt, 0.1);
       for (const c of S.clouds) {
         c.x += c.v * dt; if (c.x - c.w > w) c.x = -c.w;
         ctx.fillStyle = mix3(['#ffe6c4', '#ff9d8e', '#2b2a58'], sp, 0.55);
@@ -532,6 +592,38 @@
       ctx.globalAlpha = 1;
       // horizon line
       ctx.fillStyle = mix3(['#ffe1b0', '#ffae8a', '#3d3a72'], sp, 0.5); ctx.fillRect(0, hor - 0.5, w, 1);
+      // gulls while it's still light out
+      const ga = 1 - clamp((sp - 0.55) * 4);
+      if (ga > 0) {
+        ctx.strokeStyle = `rgba(40,30,62,${0.8 * ga})`; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+        for (const gl of S.gulls) {
+          gl.x += gl.v * dt; if (gl.x > w + 20) { gl.x = -20; gl.y = S.hor * (0.25 + Math.random() * 0.3); }
+          const f = Math.sin(e.t * 4 + gl.ph) * 0.8, yy = gl.y + Math.sin(e.t * 0.8 + gl.ph) * 3;
+          ctx.beginPath(); ctx.moveTo(gl.x - 7, yy - 2 * f); ctx.quadraticCurveTo(gl.x - 3.5, yy - 4 - 2 * f, gl.x, yy);
+          ctx.quadraticCurveTo(gl.x + 3.5, yy - 4 - 2 * f, gl.x + 7, yy - 2 * f); ctx.stroke();
+        }
+      }
+      // a fish jumps every so often
+      S.jumpT -= dt;
+      if (!S.jump && S.jumpT <= 0) S.jump = { x: w * (0.15 + Math.random() * 0.7), u: 0 };
+      if (S.jump) {
+        const j = S.jump; j.u += dt / 1.1;
+        const yb = hor + seaH * 0.16, fx = j.x + j.u * 26, fy = yb - Math.sin(Math.PI * clamp(j.u)) * 24;
+        if (j.u < 1) {
+          ctx.save(); ctx.translate(fx, fy); ctx.rotate(-Math.cos(Math.PI * j.u) * 0.9);
+          ctx.fillStyle = mix3(['#3a2f55', '#2a1f40', '#141028'], sp);
+          ctx.beginPath(); ctx.ellipse(0, 0, 6, 2.4, 0, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(-9, -3); ctx.lineTo(-9, 3); ctx.fill();
+          ctx.restore();
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1;
+        for (const [cx0, u0] of [[j.x, 0], [j.x + 26, 1]]) {
+          const k = j.u - u0;
+          if (k > 0 && k < 1.2) { ctx.globalAlpha = 1 - k / 1.2; ctx.beginPath(); ctx.ellipse(cx0, yb, 4 + k * 16, 1 + k * 3, 0, 0, TAU); ctx.stroke(); }
+        }
+        ctx.globalAlpha = 1;
+        if (j.u > 2.3) { S.jump = null; S.jumpT = 12 + Math.random() * 18; }
+      }
       // boat crossing = progress
       const s = S.s, bx = lerp(w * 0.08, w * 0.92, sp), by = hor + 1 + Math.sin(e.t * 1.6) * 1.2;
       ctx.fillStyle = '#120d22';
@@ -560,7 +652,9 @@
       S.stars = makeStars(L.land ? 140 : 110, w, h, 4);
       S.cy = L.land ? h * 0.5 : L.bh * 0.5;
       S.R = Math.min(w, L.bh) * (L.land ? 0.4 : 0.34);
+      S.cometT = 8 + Math.random() * 12; S.comet = null;
     };
+    S.dark = () => true;
     S.draw = function (ctx, e) {
       const { w, h } = e, cx = w / 2, cy = S.cy, R = S.R;
       const focus = e.mode === 'focus';
@@ -568,6 +662,28 @@
       g.addColorStop(0, '#2a1f4f'); g.addColorStop(0.5, '#150f2c'); g.addColorStop(1, '#09071a');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
       drawStars(ctx, S.stars, 0.7, e.t);
+      const dt = Math.min(e.dt, 0.1);
+      S.cometT -= dt;
+      if (!S.comet && S.cometT <= 0) S.comet = { x: w * (0.6 + Math.random() * 0.5), y: -20, vx: -38 - Math.random() * 20, vy: 26 + Math.random() * 14 };
+      if (S.comet) {
+        const c = S.comet; c.x += c.vx * dt; c.y += c.vy * dt;
+        const n = Math.hypot(c.vx, c.vy), tx = c.x - (c.vx / n) * 70, ty = c.y - (c.vy / n) * 70;
+        const cg = ctx.createLinearGradient(c.x, c.y, tx, ty);
+        cg.addColorStop(0, 'rgba(200,230,255,0.7)'); cg.addColorStop(1, 'rgba(200,230,255,0)');
+        ctx.strokeStyle = cg; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(tx, ty); ctx.stroke();
+        glow(ctx, c.x, c.y, 9, '#dff1ff', 0.8);
+        if (c.y > h * 0.8 || c.x < -80) { S.comet = null; S.cometT = 25 + Math.random() * 30; }
+      }
+      // a little satellite
+      {
+        const a = e.t * 0.16, sr = R * 0.62, sx = cx + Math.cos(a) * sr, sy = cy + Math.sin(a) * sr * 0.45;
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(a * 2);
+        ctx.fillStyle = 'rgba(200,190,230,0.55)'; ctx.fillRect(-7, -1, 5, 2); ctx.fillRect(2, -1, 5, 2);
+        ctx.fillStyle = 'rgba(240,235,255,0.8)'; ctx.fillRect(-1.8, -1.8, 3.6, 3.6);
+        ctx.restore();
+        if ((e.t % 2) < 0.15) glow(ctx, sx, sy, 6, '#9fffd6', 0.9);
+      }
       const prog = focus ? e.p : 1 - e.bp;
       const col = focus ? '#cbb8ff' : '#8fe3d0';
       ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1.5;
@@ -679,5 +795,6 @@
     ],
     FX,
     moonPhase,
+    h: { TAU, lerp, clamp, ease, mix, mix3, rng, vgrad, makeCanvas, layout, makeStars, drawStars, glow, drawMoon },
   };
 })();

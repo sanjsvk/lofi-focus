@@ -7,7 +7,7 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   };
   const MIN = 60000;
-  const DEF = { focus: 25, short: 5, long: 15, longEvery: 4, autoBreak: true, autoFocus: false, keepAwake: true, chime: true, breath: true, haptics: true, shake: false, shuffle: false, scene: 'city' };
+  const DEF = { focus: 25, short: 5, long: 15, longEvery: 4, autoBreak: true, autoFocus: false, keepAwake: true, chime: true, breath: true, haptics: true, shake: false, shuffle: false, scene: 'city', font: 'soft' };
   const cfg = Object.assign({}, DEF, store.get('lofi.cfg', {}));
   cfg.shake = false; // motion permission has to be granted again each launch
   const MODES = ['focus', 'short', 'long'];
@@ -58,7 +58,13 @@
     r.setProperty('--sheet', meta.ui.sheet); r.setProperty('--base', meta.ui.base);
     $('meta[name=theme-color]').setAttribute('content', meta.ui.base);
   }
+  let snap = null, fade = 0;
   function setScene(id, quiet) {
+    if (scene && W) {
+      snap = snap || document.createElement('canvas');
+      snap.width = cvs.width; snap.height = cvs.height;
+      snap.getContext('2d').drawImage(cvs, 0, 0); fade = 1;
+    }
     sceneMeta = Scenes.list.find(s => s.id === id) || Scenes.list[0];
     cfg.scene = sceneMeta.id; saveCfg();
     body.dataset.scene = sceneMeta.id;
@@ -67,6 +73,10 @@
     applyUI(sceneMeta);
     $$('.scene-card').forEach(c => c.classList.toggle('on', c.dataset.id === sceneMeta.id));
     if (!quiet) toast(sceneMeta.name);
+  }
+  function shuffleScene(quiet) {
+    const others = Scenes.list.filter(s => s.id !== cfg.scene);
+    setScene(others[(Math.random() * others.length) | 0].id, quiet);
   }
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -136,10 +146,6 @@
   function start() {
     if (st.status === 'running') return;
     Sound.ensure();
-    if (st.mode === 'focus' && cfg.shuffle && st.rem === st.dur) {
-      const others = Scenes.list.filter(s => s.id !== cfg.scene);
-      setScene(others[(Math.random() * others.length) | 0].id);
-    }
     st.endAt = now() + st.rem; st.status = 'running';
     saveSt(); syncUI(); wake(true);
     if (cfg.chime) setTimeout(() => st.status === 'running' && Sound.scheduleChime(st.endAt - now()), 120);
@@ -168,6 +174,7 @@
     haptic();
     const nm = nextMode(false);
     setMode(nm); toast(`Skipped to ${LABEL[nm].toLowerCase()}`);
+    if (nm === 'focus' && cfg.shuffle) setTimeout(() => shuffleScene(), 900);
   }
   function nextMode(counted) {
     if (st.mode !== 'focus') return 'focus';
@@ -209,6 +216,7 @@
     body.classList.remove('final');
     if (cfg.chime && !rang && !late) Sound.chimeNow();
     celebrate(was, late);
+    if (nm === 'focus' && cfg.shuffle) shuffleScene(true);
     const auto = !late && (was === 'focus' ? cfg.autoBreak : cfg.autoFocus);
     saveSt(); syncUI();
     if (auto) start(); else wake(false);
@@ -278,6 +286,10 @@
   function easter(kind, x, y) {
     haptic();
     const t = now(), rec = (taps[kind] = taps[kind] && t - taps[kind].t < 1600 ? { n: taps[kind].n + 1, t } : { n: 1, t });
+    if (scene.poke) {
+      const msg = scene.poke(kind, x, y, rec.n, env);
+      if (msg !== undefined) { if (msg) toast(msg); if (rec.n >= 5) rec.n = 0; return; }
+    }
     if (kind === 'cat') {
       scene.flick = 0.6; Scenes.FX.hearts(x, y - 20, 1);
       if (rec.n === 5) { scene.purr = 3; Scenes.FX.hearts(x, y - 30, 9); toast('prrrrrrr', 2500); rec.n = 0; }
@@ -338,7 +350,7 @@
     if (id === 'stats') renderStats();
     if (id === 'sounds') renderSounds();
     if (id === 'settings') renderSettings();
-    if (id === 'scenes') renderPreviews();
+    if (id === 'scenes') { renderPreviews(); renderSettings(); }
     el.classList.add('on'); body.classList.add('sheet-open'); openSheet = el; el.scrollTop = 0;
   }
   function close() {
@@ -417,6 +429,12 @@
     plus.addEventListener('click', () => { haptic(); setV(cfg[k] + step); });
     inp.addEventListener('change', () => setV(+inp.value));
   });
+  function applyFont() {
+    body.dataset.font = cfg.font;
+    $$('.fonts button').forEach(b => b.setAttribute('aria-pressed', b.dataset.font === cfg.font));
+    shown = ''; requestAnimationFrame(() => renderClock(true));
+  }
+  $$('.fonts button').forEach(b => b.addEventListener('click', () => { haptic(); cfg.font = b.dataset.font; saveCfg(); applyFont(); }));
   $('#show-help').addEventListener('click', () => open('help'));
   $('#clear-stats').addEventListener('click', () => {
     if (!confirm('Clear every logged session? This cannot be undone.')) return;
@@ -471,7 +489,13 @@
     env.durMin = Math.round(st.dur / MIN); env.w = W; env.h = H;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     scene.draw(ctx, env);
+    if (st.mode === 'focus' && st.status === 'running' && scene.dark && scene.dark(env) && Math.random() < fdt / 80) Scenes.FX.star(W, H * (W > H ? 0.7 : 0.4));
     Scenes.FX.draw(ctx, fdt);
+    if (fade > 0 && snap) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(1, fade);
+      ctx.drawImage(snap, 0, 0, cvs.width, cvs.height); ctx.globalAlpha = 1;
+      fade -= fdt * 1.1;
+    }
     // landscape desk clock dims after 10s of no touches
     if (W > H && st.status === 'running' && now() - lastTouch > 10000 && !openSheet) body.classList.add('dim');
   }
@@ -497,8 +521,11 @@
   });
   resize();
   setScene(cfg.scene, true);
+  fade = 0;
+  applyFont(); renderSettings();
   if (st.status === 'running' && st.endAt - now() <= 0) complete(true);
   if (st.status !== 'running' && st.status !== 'paused') { st.dur = dur(st.mode); st.rem = st.dur; }
+  if (cfg.shuffle && st.mode === 'focus' && st.status === 'idle') { shuffleScene(true); fade = 0; }
   env.p = st.mode === 'focus' ? progress() : 1; env.bp = st.mode === 'focus' ? 0 : progress(); env.grow = st.mode === 'focus' ? progress() : st.grow;
   syncUI(); renderBeans();
   if (st.status === 'running') wake(true);

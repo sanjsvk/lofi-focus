@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="preload" href="fonts/young-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fraunces-latin-full-normal.woff2" as="font" type="font/woff2" crossorigin>
 <title>lofi focus</title>
 <link rel="stylesheet" href="app.css">
 </head>
@@ -80,6 +80,13 @@
 
 <section class="sheet" id="sheet-settings" aria-label="Settings">
   <header><h2>Settings</h2><button class="close" aria-label="Close">Done</button></header>
+  <h3>Clock font</h3>
+  <div class="fonts">
+    <button data-font="soft"><b>25</b><span>Soft</span></button>
+    <button data-font="classic"><b>25</b><span>Classic</span></button>
+    <button data-font="thin"><b>25</b><span>Thin</span></button>
+    <button data-font="pixel"><b>25</b><span>Pixel</span></button>
+  </div>
   <h3>Timer lengths, in minutes</h3>
   <div class="row"><span>Focus</span><div class="stepper" data-key="focus" data-min="1" data-max="180"><button>−</button><input inputmode="numeric"><button>+</button></div></div>
   <div class="row"><span>Short break</span><div class="stepper" data-key="short" data-min="1" data-max="60"><button>−</button><input inputmode="numeric"><button>+</button></div></div>
@@ -111,6 +118,7 @@
 </section>
 
 <script src="scenes.js"></script>
+<script src="scenes2.js"></script>
 <script src="sound.js"></script>
 <script src="app.js"></script>
 </body>

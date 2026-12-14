@@ -20,6 +20,12 @@ A lofi focus timer for your phone. There's no account and no backend, and it wor
   - Sprout: a plant grows and blooms.
   - Dusk: the sun sets while a boat crosses the bay.
   - Orbit: a planet traces one full orbit.
+  - Night train: the train only moves while you focus and stops at a station on breaks.
+  - Campfire: fireflies gather and a marshmallow toasts.
+  - Koi pond: lotus flowers open one by one.
+  - Moonshot: the rocket launches when you start and lands on the moon when you finish.
+- **New scene every session** (in Scenes): the scene changes when a break ends, never when you press start.
+- **Clock font**: Soft, Classic, Thin or Pixel, in Settings.
 - **Sounds** are all generated on the phone:
   - Lofi beat
   - Rain, thunder and wind
@@ -42,7 +48,7 @@ There's no build step. It's plain HTML, CSS and JavaScript:
 - `index.html`
 - `app.css`
 - `app.js` (timer, gestures, sheets)
-- `scenes.js` (canvas scenes)
+- `scenes.js` and `scenes2.js` (canvas scenes)
 - `sound.js` (Web Audio)
 - `sw.js` (offline cache)
 

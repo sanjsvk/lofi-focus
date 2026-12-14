@@ -1,4 +1,7 @@
 @font-face { font-family: 'Young Serif'; src: url(fonts/young-serif-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Fraunces'; font-weight: 100 900; src: url(fonts/fraunces-latin-full-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'Outfit'; font-weight: 200; src: url(fonts/outfit-latin-200-normal.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: 'VT323'; src: url(fonts/vt323-latin-400-normal.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Figtree'; font-weight: 400; src: url(fonts/figtree-latin-400-normal.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Figtree'; font-weight: 500; src: url(fonts/figtree-latin-500-normal.woff2) format('woff2'); font-display: swap; }
 @font-face { font-family: 'Figtree'; font-weight: 600; src: url(fonts/figtree-latin-600-normal.woff2) format('woff2'); font-display: swap; }
@@ -54,13 +57,25 @@ body.vhs #clock { text-shadow: 2.5px 0 rgba(255, 40, 110, .55), -2.5px 0 rgba(0,
 
 #clock {
   font-family: 'Young Serif', Georgia, serif;
-  font-size: clamp(84px, 27vw, 150px); line-height: 1;
+  font-size: calc(clamp(84px, 27vw, 150px) * var(--cs, 1)); line-height: 1;
   display: flex; align-items: center; margin: 6px 0 4px;
   transition: text-shadow .6s, transform .6s var(--ease);
   font-variant-numeric: lining-nums;
 }
-.slot { position: relative; display: inline-block; width: .6em; height: 1.08em; overflow: hidden; }
-.slot b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 400; }
+.slot { position: relative; display: inline-block; width: var(--sw, .6em); height: 1.08em; overflow: hidden; }
+.slot b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: inherit; }
+body[data-font="soft"] #clock { font-family: 'Fraunces', Georgia, serif; font-weight: 380; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; --sw: .61em; }
+body[data-font="thin"] #clock { font-family: 'Outfit', system-ui, sans-serif; font-weight: 200; --sw: .57em; }
+body[data-font="pixel"] #clock { font-family: 'VT323', monospace; --cs: 1.12; --sw: .5em; }
+.fonts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0 4px; }
+.fonts button { padding: 10px 0 8px; border-radius: 14px; background: var(--faint); border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; gap: 2px; transition: border-color .3s; }
+.fonts button[aria-pressed="true"] { border-color: var(--accent); }
+.fonts b { font-size: 30px; line-height: 1.1; font-weight: 400; }
+.fonts span { font-size: 12px; color: var(--soft); }
+.fonts [data-font="soft"] b { font-family: 'Fraunces', serif; font-weight: 380; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144; }
+.fonts [data-font="classic"] b { font-family: 'Young Serif', serif; }
+.fonts [data-font="thin"] b { font-family: 'Outfit', sans-serif; font-weight: 200; }
+.fonts [data-font="pixel"] b { font-family: 'VT323', monospace; font-size: 38px; }
 .slot b.in { animation: rollIn .5s var(--ease) both; }
 .slot b.out { animation: rollOut .5s var(--ease) both; }
 @keyframes rollIn { from { transform: translateY(-55%); opacity: 0; filter: blur(3px); } to { transform: none; opacity: 1; filter: none; } }
@@ -213,7 +228,7 @@ body.sheet-open #scrim { opacity: 1; pointer-events: auto; }
 @media (orientation: landscape) and (max-height: 560px) {
   #stage { top: 0; bottom: 0; justify-content: center; }
   #shade { background: radial-gradient(ellipse at center, color-mix(in srgb, var(--base) 45%, transparent), transparent 70%); }
-  #clock { font-size: min(44vh, 22vw); margin: 0; }
+  #clock { font-size: calc(min(44vh, 22vw) * var(--cs, 1)); margin: 0; }
   #modes, #intention, #beans, #dock { display: none; }
   #bar { width: 30vw; margin: 4px 0 14px; }
   #controls { transition: opacity .4s; }

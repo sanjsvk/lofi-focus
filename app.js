@@ -254,21 +254,12 @@
     body.classList.remove('dim');
     if (blocked(e.target)) return;
     if (document.activeElement === $('#intention')) { $('#intention').blur(); return; }
-    G = { x: e.clientX, y: e.clientY, t: performance.now(), held: false, swallow: wasDim };
-    G.ht = setTimeout(() => {
-      holdEl.style.left = G.x + 'px'; holdEl.style.top = G.y + 'px';
-      holdEl.classList.add('on');
-      G.hd = setTimeout(() => { G.held = true; holdEl.classList.remove('on'); reset(); }, 650);
-    }, 230);
+    G = { x: e.clientX, y: e.clientY, t: performance.now(), swallow: wasDim };
   }, { passive: true });
-  function cancelHold() { if (!G) return; clearTimeout(G.ht); clearTimeout(G.hd); holdEl.classList.remove('on'); }
-  addEventListener('pointermove', e => { if (G && Math.hypot(e.clientX - G.x, e.clientY - G.y) > 14) cancelHold(); }, { passive: true });
-  addEventListener('pointercancel', () => { cancelHold(); G = null; });
+  addEventListener('pointercancel', () => { G = null; });
   addEventListener('pointerup', e => {
     if (!G) return;
-    cancelHold();
     const g = G; G = null;
-    if (g.held) return;
     if (g.swallow) { showUI(); return; }
     const dx = e.clientX - g.x, dy = e.clientY - g.y, dist = Math.hypot(dx, dy), dt = performance.now() - g.t;
     if (dist < 14 && dt < 450) return tap(e.clientX, e.clientY);
@@ -276,12 +267,36 @@
     if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 40) adjust(dy < 0 ? 1 : -1);
     else if (Math.abs(dx) > 50) switchMode(dx < 0 ? 1 : -1);
   });
+  // mouse and keyboard, for laptops
+  addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
+    lastTouch = now(); body.classList.remove('dim'); showUI();
+  }, { passive: true });
+  document.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+  let rArm = 0;
+  addEventListener('keydown', e => {
+    if (e.target.closest && e.target.closest('input')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    lastTouch = now(); body.classList.remove('dim');
+    if (e.key === 'Escape') { close(); return; }
+    if (openSheet) return;
+    const k = e.key.toLowerCase();
+    if (e.code === 'Space') { e.preventDefault(); showUI(); toggle(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); adjust(1); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); adjust(-1); }
+    else if (e.key === 'ArrowLeft') switchMode(-1);
+    else if (e.key === 'ArrowRight') switchMode(1);
+    else if (k === 'r') { if (now() - rArm < 2000) { rArm = 0; reset(); } else { rArm = now(); toast('Press R again to reset'); } }
+    else if (k === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
+    else if (k === 's') open('scenes');
+    else if (k === 'm') open('sounds');
+  });
   const taps = {};
   function tap(x, y) {
     showUI();
     const hit = scene.hit && scene.hit(x, y, env);
     if (hit) return easter(hit, x, y);
-    toggle();
+    if (scene.tapFx) scene.tapFx(x, y, env); else Scenes.FX.twinkle(x, y);
   }
   function easter(kind, x, y) {
     haptic();
@@ -310,7 +325,22 @@
   if (store.get('lofi.vhs', false)) body.classList.add('vhs');
 
   $('#btn-play').addEventListener('click', toggle);
-  $('#btn-reset').addEventListener('click', reset);
+  // reset needs a short hold so it can't happen by accident
+  const rb = $('#btn-reset');
+  let rh = null;
+  function endHold(fired) { clearTimeout(rh); rh = null; holdEl.classList.remove('on'); return fired; }
+  rb.addEventListener('pointerdown', e => {
+    const r = rb.getBoundingClientRect();
+    holdEl.style.left = r.left + r.width / 2 + 'px'; holdEl.style.top = r.top + r.height / 2 + 'px';
+    void holdEl.offsetWidth; holdEl.classList.add('on');
+    rh = setTimeout(() => { rh = 'done'; holdEl.classList.remove('on'); reset(); }, 650);
+  });
+  const cancelReset = () => { if (rh && rh !== 'done') { endHold(); toast('Hold to reset'); } else endHold(); };
+  rb.addEventListener('pointerup', cancelReset);
+  rb.addEventListener('pointerleave', () => { if (rh && rh !== 'done') endHold(); });
+  rb.addEventListener('pointercancel', () => endHold());
+  rb.addEventListener('contextmenu', e => e.preventDefault());
+  rb.addEventListener('click', e => { if (e.detail === 0) reset(); }); // keyboard
   $('#btn-skip').addEventListener('click', skip);
   $$('#modes button').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.mode === st.mode) return;

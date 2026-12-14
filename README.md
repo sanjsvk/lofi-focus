@@ -10,11 +10,11 @@ A lofi focus timer for your phone. There's no account and no backend, and it wor
 
 ## Using it
 
-- **Tap** anywhere to start or pause.
+- **Tap the play button** to start or pause. Tapping anywhere else plays with the scene and never pauses the timer.
 - **Swipe up or down** to add or take away a minute.
 - **Swipe left or right** to switch between focus and breaks.
-- **Press and hold** to reset.
-- **Turn the phone sideways** for desk-clock mode: big digits only, and the screen dims after 10 seconds.
+- **Hold the reset button** to reset.
+- **Turn the phone sideways** for desk-clock mode: big digits only, and the screen dims after 10 seconds. The first tap only wakes the screen; a second tap shows the controls.
 - **Scenes** that move as you focus:
   - Night window: city windows light up.
   - Sprout: a plant grows and blooms.
@@ -34,6 +34,21 @@ A lofi focus timer for your phone. There's no account and no backend, and it wor
   - Brown noise
 - **Stats**: today's sessions show as coffee beans. The stats sheet shows your streak and the last 7 days.
 - There are a few easter eggs. Try tapping things in the scenes.
+
+## On a laptop
+
+Open the same link in Chrome or Edge and click the **Install** icon in the address bar. On a Mac in Safari, use **File → Add to Dock**. Either way it opens in its own window. Shrink that window and park it in a corner, and it switches to the desk-clock layout.
+
+Keyboard shortcuts:
+
+- **Space**: start or pause
+- **Up and down arrows**: change minutes
+- **Left and right arrows**: switch modes
+- **R twice**: reset
+- **F**: full screen
+- **S**: scenes
+- **M**: sounds
+- **Esc**: close a panel
 
 ## iPhone notes
 

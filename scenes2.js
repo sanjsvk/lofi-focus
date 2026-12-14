@@ -161,6 +161,10 @@
       if (S.rt && Math.hypot(x - S.rt[0], y - S.rt[1]) < 22) return 'train';
       return null;
     };
+    S.tapFx = (x, y) => {
+      const W = S.win;
+      if (x > W.x && x < W.x + W.w && y > W.y && y < W.y + W.h) Scenes.FX.fog(x, y); else Scenes.FX.twinkle(x, y);
+    };
     S.poke = (kind, x, y, n) => {
       if (kind === 'tea') return n === 1 ? 'Chai, still warm' : n === 4 ? 'You are very hydrated' : null;
       if (kind === 'train') return S.speed > 0.2 ? pick(['Toot toot', 'Next stop: done', 'Choo choo']) : 'The train leaves when you press start';
@@ -294,6 +298,7 @@
       if (S.owl > 0.5 && S.owlP && Math.hypot(x - S.owlP[0], y - S.owlP[1]) < 24) return 'owl';
       return null;
     };
+    S.tapFx = (x, y) => Scenes.FX.firefly(x, y);
     S.poke = (kind, x, y, n, e) => {
       if (kind === 'fire') {
         for (let i = 0; i < 26; i++) S.sparks.push({ x: S.fx + (Math.random() - 0.5) * S.s * 0.5, y: S.fy - S.s * 0.6, vx: (Math.random() - 0.5) * 90, vy: -60 - Math.random() * 110, l: 0 });
@@ -443,6 +448,7 @@
       if (y < S.cy + S.ry * 0.9 && !S.L.land) return null;
       return null;
     };
+    S.tapFx = (x, y) => { S.food = { x, y, l: 1.6 }; Scenes.FX.ripple(x, y); };
     S.poke = (kind, x, y, n) => {
       if (kind === 'koi') {
         S.food = { x, y, l: 1.6 };

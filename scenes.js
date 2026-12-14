@@ -61,6 +61,7 @@
     ctx.globalAlpha = 1;
   }
   function glow(ctx, x, y, r, color, a) {
+    if (!(r > 0.5) || !(a > 0)) return;
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, mix(color, color, 0, a));
     g.addColorStop(1, mix(color, color, 0, 0));
@@ -96,7 +97,7 @@
       const L = (S.L = layout(w, h));
       const r = rng(11);
       const sill = (S.sill = L.bh * 0.88);
-      S.s = Math.min(w, L.bh) * (L.land ? 0.15 : 0.13);
+      S.s = Math.min(Math.min(w, L.bh) * (L.land ? 0.15 : 0.13), 92);
       S.stars = makeStars(L.land ? 110 : 70, w, sill * 0.6, 3);
       const back = [], front = [], wins = [];
       let x = -10;
@@ -503,6 +504,7 @@
       return null;
     };
     S.anchor = name => (name === 'pot' ? [S.cx, S.L.bh * 0.15] : [S.L.w / 2, S.sill * 0.3]);
+    S.tapFx = (x, y) => FX.motes(x, y);
     return S;
   }
 
@@ -641,6 +643,7 @@
       return null;
     };
     S.anchor = () => [S.L.w / 2, S.hor * 0.4];
+    S.tapFx = (x, y) => (y > S.hor ? FX.ripple(x, y) : FX.twinkle(x, y));
     return S;
   }
 
@@ -736,6 +739,18 @@
     drops(x, y0, y1) {
       for (let i = 0; i < 18; i++) this.items.push({ k: 'drop', x: x + (Math.random() - 0.5) * 40, y: y0, y1, life: -i * 0.06, dur: 1.6, v: 0 });
     },
+    twinkle(x, y) {
+      this.items.push({ k: 'tw', x, y, life: 0, dur: 0.9, rot: Math.random() * TAU, sz: 9 + Math.random() * 4 });
+      for (let i = 0; i < 3; i++) this.items.push({ k: 'tw', x: x + (Math.random() - 0.5) * 40, y: y + (Math.random() - 0.5) * 40, life: -0.12 - i * 0.1, dur: 0.7, rot: Math.random() * TAU, sz: 3 + Math.random() * 3 });
+    },
+    ripple(x, y) { this.items.push({ k: 'rip', x, y, life: 0, dur: 1.8 }); },
+    firefly(x, y) {
+      for (let i = 0; i < 3; i++) this.items.push({ k: 'ff', x, y, life: -i * 0.18, dur: 2.6, vx: (Math.random() - 0.5) * 36, vy: -18 - Math.random() * 22, ph: Math.random() * TAU });
+    },
+    motes(x, y) {
+      for (let i = 0; i < 7; i++) this.items.push({ k: 'mote', x: x + (Math.random() - 0.5) * 16, y, life: -i * 0.05, dur: 2.2, vx: (Math.random() - 0.5) * 14, vy: -14 - Math.random() * 26, ph: Math.random() * TAU });
+    },
+    fog(x, y) { this.items.push({ k: 'fog', x, y, life: 0, dur: 2.6, smile: Math.random() < 0.3 }); },
     globe(w, h) {
       for (let i = 0; i < 170; i++) {
         const a = Math.random() * TAU, sp = 80 + Math.random() * 260;
@@ -748,7 +763,7 @@
       for (const o of this.items) {
         o.life += dt;
         if (o.life < 0) continue;
-        const u = o.life / o.dur;
+        const u = Math.min(1, o.life / o.dur);
         if (o.k === 'star') {
           const dx = -0.88, dy = 0.47, d = o.life * o.sp;
           const hx = o.x + dx * d, hy = o.y + dy * d, tl = 120;
@@ -774,6 +789,36 @@
           ctx.fillStyle = 'rgba(160,214,255,0.85)';
           ctx.globalAlpha = o.y >= o.y1 ? 0 : 1;
           ctx.beginPath(); ctx.ellipse(o.x, o.y, 1.6, 3.6, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+        } else if (o.k === 'tw') {
+          const s = Math.sin(Math.PI * u) * o.sz;
+          glow(ctx, o.x, o.y, s * 2.2, '#ffffff', 0.35 * Math.sin(Math.PI * u));
+          ctx.save(); ctx.translate(o.x, o.y); ctx.rotate(o.rot + u * 0.8);
+          ctx.fillStyle = `rgba(255,255,255,${Math.sin(Math.PI * u)})`;
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) { const r = i % 2 ? s * 0.22 : s, a = (i / 8) * TAU; i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(r, 0); }
+          ctx.closePath(); ctx.fill(); ctx.restore();
+        } else if (o.k === 'rip') {
+          ctx.strokeStyle = '#e6fffa'; ctx.lineWidth = 1.2;
+          for (const k of [0, 0.3, 0.6]) { const q = o.life - k; if (q <= 0) continue; ctx.globalAlpha = Math.max(0, 0.45 * (1 - q / (o.dur - k))); ctx.beginPath(); ctx.ellipse(o.x, o.y, q * 30, q * 24, 0, 0, TAU); ctx.stroke(); }
+          ctx.globalAlpha = 1;
+        } else if (o.k === 'ff') {
+          o.x += (o.vx + Math.sin(o.life * 3 + o.ph) * 22) * dt; o.y += o.vy * dt;
+          const a = Math.sin(Math.PI * u) * (0.6 + 0.4 * Math.sin(o.life * 9 + o.ph));
+          glow(ctx, o.x, o.y, 10, '#d8ff7a', 0.6 * a);
+          ctx.fillStyle = `rgba(235,255,170,${a})`; ctx.fillRect(o.x - 1.2, o.y - 1.2, 2.4, 2.4);
+        } else if (o.k === 'mote') {
+          o.x += (o.vx + Math.sin(o.life * 2 + o.ph) * 8) * dt; o.y += o.vy * dt;
+          ctx.fillStyle = `rgba(255,245,220,${0.8 * Math.sin(Math.PI * u)})`; ctx.fillRect(o.x, o.y, 1.8, 1.8);
+        } else if (o.k === 'fog') {
+          const a = u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85, r = 28 + u * 18;
+          const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, r);
+          g.addColorStop(0, `rgba(235,240,255,${0.28 * a})`); g.addColorStop(1, 'rgba(235,240,255,0)');
+          ctx.fillStyle = g; ctx.fillRect(o.x - r, o.y - r, r * 2, r * 2);
+          if (o.smile && u > 0.2) {
+            ctx.strokeStyle = `rgba(20,16,30,${0.35 * a})`; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.arc(o.x, o.y + 1, 8, 0.25, Math.PI - 0.25); ctx.stroke();
+            ctx.beginPath(); ctx.arc(o.x - 4, o.y - 5, 0.8, 0, TAU); ctx.arc(o.x + 4, o.y - 5, 0.8, 0, TAU); ctx.stroke();
+          }
         } else if (o.k === 'flake') {
           const damp = Math.pow(0.12, dt);
           o.vx *= damp; o.vy = o.vy * damp + 26 * dt;

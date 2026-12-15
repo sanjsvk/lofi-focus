@@ -14,7 +14,7 @@ A lofi focus timer for your phone. There's no account and no backend, and it wor
 - **Swipe up or down** to add or take away a minute.
 - **Swipe left or right** to switch between focus and breaks.
 - **Hold the reset button** to reset.
-- **Turn the phone sideways** for desk-clock mode: big digits only, and the screen dims after 10 seconds. The first tap only wakes the screen; a second tap shows the controls.
+- **Turn the phone sideways** for desk-clock mode: big digits over the full scene. The controls fade out while the timer runs; tap to bring them back.
 - **Scenes** that move as you focus:
   - Night window: city windows light up.
   - Sprout: a plant grows and blooms.

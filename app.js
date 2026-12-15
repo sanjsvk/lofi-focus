@@ -549,8 +549,6 @@
       ctx.drawImage(snap, 0, 0, cvs.width, cvs.height); ctx.globalAlpha = 1;
       fade -= fdt * 1.1;
     }
-    // landscape desk clock dims after 10s of no touches
-    if (W > H && st.status === 'running' && now() - lastTouch > 10000 && !openSheet) body.classList.add('dim');
   }
 
   /* ---------- grain texture ---------- */

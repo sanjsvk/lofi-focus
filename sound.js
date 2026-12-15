@@ -189,6 +189,8 @@
         hat(tt, (s8 % 2 ? 0.05 : 0.09) * (0.7 + Math.random() * 0.4));
       }
       const iv = setInterval(() => {
+        if (ctx.state !== 'running') return;
+        if (next < ctx.currentTime - 0.1) next = ctx.currentTime + 0.05; // skip what was missed while iOS paused audio
         while (next < ctx.currentTime + 0.3) { sched(step, next); next += eighth; step++; }
       }, 40);
       return () => { clearInterval(iv); [tl, wow, crackle, hiss].forEach(s => s.stop()); };
@@ -241,7 +243,13 @@
     chimeNodes = []; chimeAt = 0;
   }
   function chimeRang() { return ctx && chimeAt && ctx.currentTime >= chimeAt - 0.15; }
+  function resume() {
+    if (!ctx) return Promise.resolve(false);
+    if (ctx.state === 'running') return Promise.resolve(true);
+    return ctx.resume().then(() => ctx.state === 'running').catch(() => false);
+  }
+  const state = () => (ctx ? ctx.state : 'none');
   function chimeNow() { if (ensure()) bell(ctx.currentTime + 0.05); }
 
-  window.Sound = { LIST, vol, ensure, start, stop, setVol, isOn: id => !!running[id], anyOn: () => Object.keys(running).length > 0, stopAll: () => Object.keys(running).forEach(stop), scheduleChime, cancelChime, chimeRang, chimeNow };
+  window.Sound = { LIST, vol, ensure, start, stop, setVol, isOn: id => !!running[id], anyOn: () => Object.keys(running).length > 0, stopAll: () => Object.keys(running).forEach(stop), scheduleChime, cancelChime, chimeRang, chimeNow, resume, state, _ctx: () => ctx };
 })();

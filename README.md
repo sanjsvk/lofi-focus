@@ -53,7 +53,8 @@ Keyboard shortcuts:
 ## iPhone notes
 
 - The bell is scheduled ahead of time, so it rings if the app is open or a sound is playing. iOS can pause web apps in the background, though. If the phone locks or you switch apps, the bell may not ring until you come back. The timer itself always stays accurate.
-- "Keep the screen on" needs iOS 18.4 or later when the app runs from the home screen.
+- "Keep the screen on" plays a tiny silent, invisible video while the timer runs, because iOS doesn't always honour the standard keep-awake request in home-screen apps. Low Power Mode can still dim the screen.
+- iOS pauses web audio when you switch apps. Sounds restart when you come back. If iOS blocks that, one tap anywhere brings them back.
 - Haptic taps need iOS 18 or later.
 
 ## Files
